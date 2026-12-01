@@ -48,10 +48,8 @@ model Response {
   @@map("dimah_response")
 }
 
-model PrivateDimahSurveySettings {
-  id      String @id @map("id") @db.VarChar(255)
-  version String @default("1.0.0") @map("version") @db.VarChar(255)
-
-  @@map("private_dimah_survey_settings")
+model private_dimah_survey_settings {
+  key   String @id @db.VarChar(255)
+  value String @default("1.0.0")
 }
 ```

@@ -1,5 +1,6 @@
 // Reference copy. Paste into the app. Do not import this file from the package.
-// The partial unique index is not expressible here. Apply indexes.sql after generate.
+// FumaDB emits the secondary indexes. The partial unique index and the status
+// checks are not expressible here. Apply indexes.sql after generate.
 
 generator client {
   provider = "prisma-client-js"
@@ -65,10 +66,9 @@ model Response {
   @@map("dimah_response")
 }
 
-/// FumaDB settings row emitted beside the survey tables.
-model PrivateDimahSurveySettings {
-  id      String @id @map("id") @db.VarChar(255)
-  version String @default("1.0.0") @map("version") @db.VarChar(255)
-
-  @@map("private_dimah_survey_settings")
+/// FumaDB settings row emitted beside the survey tables. FumaDB reads its own
+/// schema version from the default of `value`.
+model private_dimah_survey_settings {
+  key   String @id @db.VarChar(255)
+  value String @default("1.0.0")
 }

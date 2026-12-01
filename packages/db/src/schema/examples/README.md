@@ -1,11 +1,11 @@
 # Schema examples
 
-`src/schema/v1.ts` is the FumaDB source. These files are exported as references (`@dimah-survey/db/schema/drizzle.ts` and the SQL and Prisma files beside it). Read or paste them into the app. Do not import them at runtime. Generate the app schema with FumaDB's CLI, then keep the indexes FumaDB does not emit.
+`src/schema/v1.ts` is the FumaDB source. These files are exported as references (`@dimah-survey/db/schema/drizzle.ts` and the SQL and Prisma files beside it). Read or paste them into the app. Do not import them at runtime. Generate the app schema with FumaDB's CLI, then keep what FumaDB cannot emit: the `status` checks and the partial unique index.
 
 | File                               | Dialect                      |
 | ---------------------------------- | ---------------------------- |
 | [`tables.sql`](./tables.sql)       | PostgreSQL tables and checks |
-| [`indexes.sql`](./indexes.sql)     | Secondary indexes, any SQL   |
+| [`indexes.sql`](./indexes.sql)     | Indexes, any SQL             |
 | [`drizzle.ts`](./drizzle.ts)       | Drizzle SQLite               |
 | [`schema.prisma`](./schema.prisma) | Prisma PostgreSQL            |
 

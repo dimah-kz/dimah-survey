@@ -54,15 +54,18 @@ file. Drizzle, Prisma, and Kysely scripts are on
 dimah-survey generate 1.0.0 -o ./db/survey.ts
 ```
 
-FumaDB does not emit secondary indexes. Prisma also cannot express the partial
-open-draft predicate, so apply the exported `indexes.sql` separately.
+FumaDB emits the unique constraints, foreign keys, and secondary indexes. It
+cannot express the `status` checks or the partial open-draft predicate, so keep
+those from the reference copies and apply the exported `indexes.sql` for
+`dimah_response_one_open_draft`.
 
 ## Storage guarantees
 
 - `draft_json`, the current `published_version_id`, and `settings` remain separate
 - each distinct publish is one immutable `dimah_survey_version` row
 - `version_id` is an insert-only pointer at the version a response started on
-- compare-and-swap and collection policy checks happen inside writes
+- compare-and-swap and collection policy checks happen inside writes: a stale
+  `updatedAt` matches no row, so the update returns nothing
 - summary lists omit response data; a full list returns each version once
 
 ## Documentation

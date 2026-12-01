@@ -52,8 +52,13 @@ reference into the running schema. SQL tables are `dimah_survey`,
 `dimah_survey_version`, and `dimah_response`. Schema keys and Drizzle export
 names stay `survey`, `surveyVersion`, and `response`; `db()` queries those ORM
 names. `db()` must not update `surveyVersion.definition` or `response.versionId`
-after insert. FumaDB does not emit the secondary indexes; those live in
-`src/schema/examples/indexes.sql` and in the app schema.
+after insert. FumaDB emits the unique constraints, foreign keys, and secondary
+indexes from `src/schema/v1.ts`. It cannot emit the `status` checks or the
+partial unique index `dimah_response_one_open_draft`; those live in
+`src/schema/examples/` and in the app schema. `db()` writes with
+`updateMany(...).forceReturning()`: an empty result is a lost compare-and-swap.
+It maps `UniqueConstraintError` to `SLUG_TAKEN` and `OPEN_DRAFT`. Do not
+sniff driver messages or read the row back to compare it.
 
 Partial save replaces `data`. Fill `sanitizePartial` defaults to `"clear"`: `clearIncorrectValues(true)` without `validate`, then that object is stored. `"replace"` stores the payload as sent. Questions with `choicesByUrl` keep their posted value through the clear. Submit persists the object `validateResult` already accepted. Abandon and reopen do not change `versionId` or `data`.
 

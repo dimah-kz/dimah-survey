@@ -1,15 +1,16 @@
 /**
  * Reference copy for reading and pasting into the app.
  * Do not import this module from `@dimah-survey/db`. The app owns the tables
- * it migrates. Refresh them with the FumaDB CLI, then keep the indexes below.
+ * it migrates. Refresh them with the FumaDB CLI, then keep the two things
+ * FumaDB cannot express: the `status` checks and the partial unique index.
  *
  * SQL tables are `dimah_survey`, `dimah_survey_version`, and `dimah_response`.
  * Keep the export names `survey`, `surveyVersion`, and `response`: those are
- * the ORM names `db()` looks up.
+ * the ORM names `db()` looks up. FumaDB reads its own schema version from
+ * `private_dimah_survey_settings`, so keep that export name too.
  */
 import { defineRelations, sql } from "drizzle-orm";
 import {
-  blob,
   check,
   foreignKey,
   index,
@@ -19,32 +20,34 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
+const nowMs = sql`(cast((julianday('now') - 2440587.5)*86400000 as integer))`;
+
 export const survey = sqliteTable(
   "dimah_survey",
   {
     id: text("id", { length: 255 }).primaryKey().notNull(),
     slug: text("slug", { length: 255 }).notNull(),
     status: text("status").notNull(),
-    draftJson: blob("draft_json", { mode: "json" }).notNull(),
+    draftJson: text("draft_json", { mode: "json" }).notNull(),
     publishedVersionId: text("published_version_id", { length: 255 }),
-    publishedAt: integer("published_at", { mode: "timestamp" }),
-    settings: blob("settings", { mode: "json" }).notNull(),
-    createdAt: integer("created_at", { mode: "timestamp" })
+    publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+    settings: text("settings", { mode: "json" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
-      .defaultNow(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(nowMs),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
-      .defaultNow(),
+      .default(nowMs),
   },
   (table) => [
     uniqueIndex("dimah_survey_slug_unique").on(table.slug),
-    check(
-      "dimah_survey_status_check",
-      sql`${table.status} in ('draft', 'active', 'archived')`,
-    ),
     index("dimah_survey_status_updated_at_idx").on(
       table.status,
       table.updatedAt,
+    ),
+    check(
+      "dimah_survey_status_check",
+      sql`${table.status} in ('draft', 'active', 'archived')`,
     ),
   ],
 );
@@ -54,11 +57,11 @@ export const surveyVersion = sqliteTable(
   {
     id: text("id", { length: 255 }).primaryKey().notNull(),
     surveyId: text("survey_id", { length: 255 }).notNull(),
-    definition: blob("definition", { mode: "json" }).notNull(),
+    definition: text("definition", { mode: "json" }).notNull(),
     contentHash: text("content_hash", { length: 64 }).notNull(),
-    createdAt: integer("created_at", { mode: "timestamp" })
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
-      .defaultNow(),
+      .default(nowMs),
   },
   (table) => [
     foreignKey({
@@ -87,14 +90,14 @@ export const response = sqliteTable(
     respondentId: text("respondent_id", { length: 255 }),
     status: text("status").notNull(),
     versionId: text("version_id", { length: 255 }).notNull(),
-    data: blob("data", { mode: "json" }).notNull(),
-    submittedAt: integer("submitted_at", { mode: "timestamp" }),
-    createdAt: integer("created_at", { mode: "timestamp" })
+    data: text("data", { mode: "json" }).notNull(),
+    submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
-      .defaultNow(),
-    updatedAt: integer("updated_at", { mode: "timestamp" })
+      .default(nowMs),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
-      .defaultNow(),
+      .default(nowMs),
   },
   (table) => [
     foreignKey({
@@ -111,10 +114,6 @@ export const response = sqliteTable(
     })
       .onUpdate("restrict")
       .onDelete("restrict"),
-    check(
-      "dimah_response_status_check",
-      sql`${table.status} in ('draft', 'submitted', 'abandoned')`,
-    ),
     index("dimah_response_survey_id_updated_at_idx").on(
       table.surveyId,
       table.updatedAt,
@@ -124,6 +123,12 @@ export const response = sqliteTable(
       table.respondentId,
       table.status,
     ),
+    check(
+      "dimah_response_status_check",
+      sql`${table.status} in ('draft', 'submitted', 'abandoned')`,
+    ),
+    // One open draft per survey and identified respondent. Anonymous rows
+    // (`respondent_id` is null) are not covered.
     uniqueIndex("dimah_response_one_open_draft")
       .on(table.surveyId, table.respondentId)
       .where(
@@ -132,16 +137,16 @@ export const response = sqliteTable(
   ],
 );
 
-export const privateDimahSurveySettings = sqliteTable(
+export const private_dimah_survey_settings = sqliteTable(
   "private_dimah_survey_settings",
   {
-    id: text("id", { length: 255 }).primaryKey().notNull(),
-    version: text("version", { length: 255 }).notNull().default("1.0.0"),
+    key: text("key", { length: 255 }).primaryKey().notNull(),
+    version: text("value").notNull().default("1.0.0"),
   },
 );
 
 export const relations = defineRelations(
-  { survey, surveyVersion, response, privateDimahSurveySettings },
+  { survey, surveyVersion, response, private_dimah_survey_settings },
   (helpers) => ({
     survey: {
       versions: helpers.many.surveyVersion({

@@ -1,4 +1,7 @@
--- Reference copy. Paste into the app. FumaDB generate does not emit these.
+-- Reference copy. Paste into the app.
+-- The partial unique index below is required in every setup: FumaDB cannot emit it.
+-- FumaDB generate emits the secondary indexes for Drizzle and Prisma. Apply them
+-- from here only when you write the SQL yourself, for example with Kysely.
 
 create index if not exists dimah_survey_status_updated_at_idx
   on dimah_survey (status, updated_at);
