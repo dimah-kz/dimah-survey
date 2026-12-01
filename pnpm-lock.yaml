@@ -278,6 +278,9 @@ catalogs:
     knip:
       specifier: ^6.49.0
       version: 6.49.0
+    kysely:
+      specifier: ^0.29.9
+      version: 0.29.9
     lefthook:
       specifier: ^2.2.4
       version: 2.2.4
@@ -480,9 +483,6 @@ importers:
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.6(zod@3.25.76)
-      fumadb:
-        specifier: 'catalog:'
-        version: 0.9.0(drizzle-orm@1.0.0-rc.6(zod@3.25.76))
       lucide-react:
         specifier: ^1.84.0
         version: 1.84.0(@types/react@19.3.3)(react@19.3.1)
@@ -621,6 +621,9 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 10.16.0(jiti@2.7.0)
+      kysely:
+        specifier: 'catalog:'
+        version: 0.29.9
       tsc-alias:
         specifier: 'catalog:'
         version: 1.9.12
@@ -10005,17 +10008,6 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
-
-  fumadb@0.9.0(drizzle-orm@1.0.0-rc.6(zod@3.25.76)):
-    dependencies:
-      '@clack/prompts': 1.8.1
-      '@paralleldrive/cuid2': 3.3.0
-      commander: 15.1.0
-      kysely: 0.29.9
-      semver: 7.8.6
-      zod: 4.6.7
-    optionalDependencies:
-      drizzle-orm: 1.0.0-rc.6(zod@3.25.76)
 
   fumadb@0.9.0(drizzle-orm@1.0.0-rc.6(zod@4.6.5)):
     dependencies:

@@ -6,7 +6,8 @@
   "scripts": {
     "build": "next build",
     "check-types": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "node scripts/dimah-survey.mts generate latest -o db/dimah-survey.ts",
+    "db:migration": "drizzle-kit generate",
     "dev": "next dev",
     "lint": "eslint --max-warnings 0 --cache",
     "start": "next start"
@@ -20,7 +21,6 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "catalog:",
-    "fumadb": "catalog:",
     "lucide-react": "^1.84.0",
     "next": "catalog:",
     "next-themes": "^0.4.6",

@@ -28,14 +28,25 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./schema/drizzle.ts": "./src/schema/examples/drizzle.ts",
-    "./schema/tables.sql": "./src/schema/examples/tables.sql",
-    "./schema/indexes.sql": "./src/schema/examples/indexes.sql",
-    "./schema/schema.prisma": "./src/schema/examples/schema.prisma"
+    "./adapters/drizzle": {
+      "types": "./dist/adapters/drizzle.d.ts",
+      "default": "./dist/adapters/drizzle.js"
+    },
+    "./adapters/kysely": {
+      "types": "./dist/adapters/kysely.d.ts",
+      "default": "./dist/adapters/kysely.js"
+    },
+    "./adapters/prisma": {
+      "types": "./dist/adapters/prisma.d.ts",
+      "default": "./dist/adapters/prisma.js"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.ts",
+      "default": "./dist/cli.js"
+    }
   },
   "files": [
-    "dist",
-    "src/schema/examples"
+    "dist"
   ],
   "scripts": {
     "build": "tsup --config tsup.config.ts && tsc --emitDeclarationOnly -p tsconfig.build.json && tsc-alias",
@@ -55,16 +66,21 @@
     "@workspace/vitest-config": "workspace:*",
     "drizzle-orm": "catalog:",
     "eslint": "catalog:",
+    "kysely": "catalog:",
     "tsc-alias": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "drizzle-orm": "^0.44.0 || ^0.45.0 || >=1.0.0-rc.1 <2.0.0"
+    "drizzle-orm": "^0.44.0 || ^0.45.0 || >=1.0.0-rc.1 <2.0.0",
+    "kysely": "^0.29.8"
   },
   "peerDependenciesMeta": {
     "drizzle-orm": {
+      "optional": true
+    },
+    "kysely": {
       "optional": true
     }
   },

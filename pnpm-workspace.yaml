@@ -6,6 +6,7 @@ packages:
 
 catalog:
   knip: ^6.49.0
+  kysely: ^0.29.9
   tegami: ^1.5.0
   "@better-fetch/fetch": 1.3.3
   "@eslint-community/eslint-plugin-eslint-comments": ^4.8.1

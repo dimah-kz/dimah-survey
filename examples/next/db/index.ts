@@ -6,10 +6,9 @@ import path from "node:path";
 import { drizzle } from "drizzle-orm/node-sqlite";
 import { migrate } from "drizzle-orm/node-sqlite/migrator";
 
-import { relations } from "@/db/schema";
-import { rehashSurveyVersions } from "@/db/rehash";
+import { relations } from "@/db/dimah-survey";
 
-async function open() {
+function open() {
   const file = path.join(process.cwd(), "data", "survey.db");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const sqlite = drizzle(file, { relations });
@@ -21,19 +20,18 @@ async function open() {
   try {
     // Drizzle applies every migration inside one transaction, so a
     // PRAGMA foreign_keys inside the SQL never takes effect. A migration
-    // may rebuild dimah_survey while dimah_response still references it.
+    // may rebuild a table that another table still references.
     migrate(sqlite, {
       migrationsFolder: path.join(process.cwd(), "drizzle"),
     });
   } finally {
     sqlite.$client.exec(`pragma foreign_keys = on;`);
   }
-  await rehashSurveyVersions(sqlite);
   return sqlite;
 }
 
 const globalForDb = globalThis as typeof globalThis & {
-  sqlite?: Awaited<ReturnType<typeof open>>;
+  sqlite?: ReturnType<typeof open>;
 };
 
-export const sqlite = (globalForDb.sqlite ??= await open());
+export const sqlite = (globalForDb.sqlite ??= open());

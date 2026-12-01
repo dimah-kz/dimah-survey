@@ -16,14 +16,13 @@ React applications use `server`, `db`, and `react`.
 | `@dimah-survey/core`   | Protocol types, browser clients, schemas, and store contracts |
 | `@dimah-survey/server` | Handlers, guards, validation, and runtime adapters            |
 | `@dimah-survey/react`  | SurveyJS `Model` and Creator bindings                         |
-| `@dimah-survey/db`     | FumaDB-backed SQL store and schema references                 |
+| `@dimah-survey/db`     | FumaDB-backed SQL store, adapters, and schema CLI             |
 
 ```npm
 npm i @dimah-survey/server @dimah-survey/db @dimah-survey/react survey-core survey-react-ui
 ```
 
-[Database](/docs/database) installs `fumadb` and adds the tables to Drizzle,
-Prisma, or Kysely. Install `survey-creator-core` and `survey-creator-react`
+[Database](/docs/database) generates the tables for Drizzle, Prisma, or Kysely. Install `survey-creator-core` and `survey-creator-react`
 when you render Creator.
 
 ## `@dimah-survey/server`
@@ -65,13 +64,13 @@ surface.
 ## `@dimah-survey/db`
 
 `db(client)` adapts a FumaDB client to `SurveyStore`. `DimahSurveyDB` describes
-the versioned schema; Drizzle, SQL, and Prisma exports are readable reference
-files.
+the versioned schema. `@dimah-survey/db/cli` generates the Drizzle schema or
+Prisma models from it, and `@dimah-survey/db/adapters/*` wrap FumaDB's
+adapters.
 
 <Callout type="warn">
-  Copy or generate those schema references into your application, then migrate
-  the application-owned file. Do not import a reference schema into a running
-  application.
+  The package ships no ready-made tables. Generate them into your application,
+  then migrate the application-owned file. Do not install `fumadb` yourself.
 </Callout>
 
 `memoryAdapter()` keeps rows in the process for tests. `@dimah-survey/db` is

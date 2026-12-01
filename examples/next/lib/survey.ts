@@ -1,6 +1,7 @@
 import "server-only";
 
 import { DimahSurveyDB, db } from "@dimah-survey/db";
+import { drizzleAdapter } from "@dimah-survey/db/adapters/drizzle";
 import {
   SURVEY_API_BASE_PATH,
   SURVEY_EDITOR_API_BASE_PATH,
@@ -8,7 +9,6 @@ import {
   guardAnonymous,
   guardRespondent,
 } from "@dimah-survey/server";
-import { drizzleAdapter } from "fumadb/adapters/drizzle";
 
 import { sqlite } from "@/db";
 import { respondentIdFromRequest } from "@/lib/respondent";

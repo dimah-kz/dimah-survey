@@ -2,16 +2,18 @@
 
 SQL store for the [dimah-survey](https://survey.dimah.dev) backend.
 
-Your application owns the database client, tables, migrations, and indexes.
-This package supplies the FumaDB schema and the store.
+Your application owns the database client, tables, and migrations. This
+package supplies the FumaDB schema, the adapters, the CLI that writes the
+tables into your app, and the store.
 
 ## Install
 
 ```bash
-npm i @dimah-survey/db fumadb
+npm i @dimah-survey/db
 ```
 
-Published on npm, still before `1.0.0`. A release may change the API.
+The package brings FumaDB. Do not install `fumadb`. Published on npm, still
+before `1.0.0`. A release may change the API.
 
 ## Create the store
 
@@ -22,42 +24,44 @@ const database = db(DimahSurveyDB.client(adapter));
 ```
 
 `adapter` is `drizzleAdapter`, `prismaAdapter`, or `kyselyAdapter` from
-`fumadb/adapters`. Pass the same `database` to both audiences. The
+`@dimah-survey/db/adapters/drizzle`, `/prisma`, or `/kysely`. Pass the same
+`database` to both audiences. The
 [Database](https://survey.dimah.dev/docs/database) page has each ORM.
 
-## Own the schema
+## Generate the tables
 
-SQL table names are `dimah_survey`, `dimah_survey_version`, and `dimah_response`.
-Drizzle model keys remain `survey`, `surveyVersion`, and `response`, because
-those are the keys `db()` queries.
+The package ships no ready-made tables. `runCli` from
+`@dimah-survey/db/cli` writes them into your application. It does not
+connect to the database, so the script needs only the dialect:
 
-Generate or copy the schema into your application and migrate that file. Keep
-the `dimah_response_one_open_draft` partial unique index as a backstop for one
-draft per survey and identified respondent.
+```ts
+// scripts/dimah-survey.ts
+import { DimahSurveyDB } from "@dimah-survey/db";
+import { drizzleAdapter } from "@dimah-survey/db/adapters/drizzle";
+import { runCli } from "@dimah-survey/db/cli";
 
-Readable reference exports:
-
-- `@dimah-survey/db/schema/drizzle.ts`
-- `@dimah-survey/db/schema/tables.sql`
-- `@dimah-survey/db/schema/indexes.sql`
-- `@dimah-survey/db/schema/schema.prisma`
-
-They are source references, not runtime ORM models.
-
-## Generate with FumaDB
-
-`createCli` takes `DimahSurveyDB.client(adapter)`. That client only emits a
-file. Drizzle, Prisma, and Kysely scripts are on
-[Database](https://survey.dimah.dev/docs/database).
-
-```bash
-dimah-survey generate 1.0.0 -o ./db/survey.ts
+await runCli(
+  DimahSurveyDB.client(drizzleAdapter({ db: undefined, provider: "sqlite" })),
+);
 ```
 
-FumaDB emits the unique constraints, foreign keys, and secondary indexes. It
-cannot express the `status` checks or the partial open-draft predicate, so keep
-those from the reference copies and apply the exported `indexes.sql` for
-`dimah_response_one_open_draft`.
+```bash
+npx tsx scripts/dimah-survey.ts generate latest -o db/dimah-survey.ts
+```
+
+SQL tables are `dimah_survey`, `dimah_survey_version`, and `dimah_response`.
+Keep the generated export names `survey`, `surveyVersion`, and `response`:
+those are the keys `db()` queries. Run `generate` again after you upgrade
+this package.
+
+With Kysely, `migrate(client)` creates the tables on SQLite, PostgreSQL, and
+MySQL. It does nothing on a database already at the current schema, and throws
+on one at another version: this package does not upgrade a schema.
+
+FumaDB cannot generate a partial index. Add the `dimah_response_one_open_draft`
+statement from [Database](https://survey.dimah.dev/docs/database) to your
+migration as the backstop for one open draft per survey and identified
+respondent.
 
 ## Storage guarantees
 

@@ -5,8 +5,6 @@ const config: KnipConfig = {
   ignore: ["examples/**", "apps/**"],
   ignoreIssues: {
     "packages/**": ["exports", "types", "duplicates", "nsExports", "nsTypes"],
-    // Published copy-paste schemas — not imported at runtime.
-    "packages/db/src/schema/examples/**": ["files"],
   },
 };
 

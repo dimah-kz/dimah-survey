@@ -29,3 +29,6 @@ coverage/
 
 # Tegami-generated — do not format or edit
 CHANGELOG.md
+
+# Written by `pnpm db:generate` (FumaDB)
+examples/next/db/dimah-survey.ts
