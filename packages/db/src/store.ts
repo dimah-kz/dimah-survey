@@ -22,12 +22,10 @@ import {
   type SurveyStore,
   type SurveyVersion,
 } from "@dimah-survey/core";
-import type { InferFumaDB } from "fumadb";
+import { UniqueConstraintError, type InferFumaDB } from "fumadb";
 
-import { responseWriteLanded, surveyWriteLanded } from "./cas";
 import { v1, type DimahSurveyDB } from "./fuma-db";
 import { createKeyLock } from "./key-lock";
-import { isUniqueViolation } from "./unique";
 
 export type DimahSurveyDbClient = InferFumaDB<typeof DimahSurveyDB>;
 
@@ -261,7 +259,6 @@ export function db(client: DimahSurveyDbClient): SurveyStore {
     expectedUpdatedAt: string | undefined,
     creating: boolean,
   ) {
-    const updatedAt = new Date(row.updatedAt);
     const columns = {
       slug: row.slug,
       status: row.status,
@@ -269,46 +266,39 @@ export function db(client: DimahSurveyDbClient): SurveyStore {
       publishedVersionId: row.publishedVersionId,
       publishedAt: row.publishedAt ? new Date(row.publishedAt) : null,
       settings: row.settings,
-      updatedAt,
+      updatedAt: new Date(row.updatedAt),
     };
     try {
-      if (expectedUpdatedAt !== undefined) {
-        await orm.updateMany("survey", {
-          set: columns,
-          where: (b) =>
-            b.and(
-              b("id", "=", row.id),
-              b("updatedAt", "=", new Date(expectedUpdatedAt)),
-            ),
-        });
-      } else if (creating) {
-        await orm.create("survey", {
+      if (expectedUpdatedAt === undefined && creating) {
+        const created = await orm.create("survey", {
           id: row.id,
           ...columns,
           createdAt: new Date(row.createdAt),
         });
-      } else {
-        await orm.updateMany("survey", {
-          set: columns,
-          where: (b) => b("id", "=", row.id),
-        });
+        return await surveyFrom(created as SurveyRow);
       }
+      // Compare-and-swap: the token is part of `where`, so an empty result
+      // means another writer moved the row first.
+      const [saved] = await orm
+        .updateMany("survey", {
+          set: columns,
+          where: (b) =>
+            expectedUpdatedAt === undefined
+              ? b("id", "=", row.id)
+              : b.and(
+                  b("id", "=", row.id),
+                  b("updatedAt", "=", new Date(expectedUpdatedAt)),
+                ),
+        })
+        .forceReturning();
+      if (!saved) {
+        throw expectedUpdatedAt === undefined ? internalError() : stale();
+      }
+      return await surveyFrom(saved as SurveyRow);
     } catch (error) {
-      if (isUniqueViolation(error)) throw slugTaken();
+      if (error instanceof UniqueConstraintError) throw slugTaken();
       throw error;
     }
-    const fresh = await readSurvey(row.id);
-    if (expectedUpdatedAt !== undefined) {
-      if (!fresh || !surveyWriteLanded(fresh, row)) throw stale();
-      return fresh;
-    }
-    if (!fresh) {
-      throw APIError.from(
-        "INTERNAL_SERVER_ERROR",
-        SURVEY_ERROR_CODES.INTERNAL_ERROR,
-      );
-    }
-    return fresh;
   }
 
   async function latestDraft(query: {
@@ -386,7 +376,7 @@ export function db(client: DimahSurveyDbClient): SurveyStore {
       submittedAt: null,
     };
     try {
-      await orm.create("response", {
+      const saved = await orm.create("response", {
         id: row.id,
         surveyId: row.surveyId,
         respondentId: row.respondentId,
@@ -397,8 +387,12 @@ export function db(client: DimahSurveyDbClient): SurveyStore {
         createdAt: new Date(now),
         updatedAt: new Date(now),
       });
+      return { row: await responseFrom(saved as ResponseRow), inserted: true };
     } catch (error) {
-      if (respondentId && isUniqueViolation(error)) {
+      // `dimah_response_one_open_draft` is outside the FumaDB schema, so the
+      // error carries no constraint name. Any unique violation here means
+      // the identified respondent already has an open draft.
+      if (respondentId && error instanceof UniqueConstraintError) {
         const open = await latestDraft({
           surveyId: survey.id,
           respondentId,
@@ -407,14 +401,6 @@ export function db(client: DimahSurveyDbClient): SurveyStore {
       }
       throw error;
     }
-    const saved = await readResponse(row.id);
-    if (!saved) {
-      throw APIError.from(
-        "INTERNAL_SERVER_ERROR",
-        SURVEY_ERROR_CODES.INTERNAL_ERROR,
-      );
-    }
-    return { row: saved, inserted: true };
   }
 
   async function beginResponse(
@@ -573,7 +559,7 @@ export function db(client: DimahSurveyDbClient): SurveyStore {
           });
           created = true;
         } catch (error) {
-          if (!isUniqueViolation(error)) throw error;
+          if (!(error instanceof UniqueConstraintError)) throw error;
           const again = await orm.findFirst("surveyVersion", {
             where: (b) =>
               b.and(
@@ -837,7 +823,7 @@ export function db(client: DimahSurveyDbClient): SurveyStore {
             },
           );
         } catch (error) {
-          if (isUniqueViolation(error)) throw openDraft();
+          if (error instanceof UniqueConstraintError) throw openDraft();
           throw error;
         }
       };
@@ -863,42 +849,30 @@ export function db(client: DimahSurveyDbClient): SurveyStore {
       next.updatedAt === current.updatedAt
         ? new Date().toISOString()
         : next.updatedAt;
-    const row = { ...next, updatedAt, versionId: current.versionId };
-    const set = {
-      respondentId: row.respondentId,
-      status: row.status,
-      data: row.data,
-      submittedAt: row.submittedAt ? new Date(row.submittedAt) : null,
-      updatedAt: new Date(row.updatedAt),
-    };
-    if (expectedUpdatedAt !== undefined) {
-      await orm.updateMany("response", {
-        set,
+    // `versionId` is insert-only and never part of `set`.
+    const [saved] = await orm
+      .updateMany("response", {
+        set: {
+          respondentId: next.respondentId,
+          status: next.status,
+          data: next.data,
+          submittedAt: next.submittedAt ? new Date(next.submittedAt) : null,
+          updatedAt: new Date(updatedAt),
+        },
         where: (b) =>
-          b.and(
-            b("id", "=", id),
-            b("updatedAt", "=", new Date(expectedUpdatedAt)),
-          ),
-      });
-      const fresh = await orm.findFirst("response", {
-        where: (b) => b("id", "=", id),
-      });
-      if (!fresh) throw stale();
-      const saved = await responseFrom(fresh as ResponseRow);
-      if (!responseWriteLanded(saved, row)) throw stale();
-      return saved;
-    }
-    await orm.updateMany("response", {
-      set,
-      where: (b) => b("id", "=", id),
-    });
-    const fresh = await orm.findFirst("response", {
-      where: (b) => b("id", "=", id),
-    });
-    if (!fresh) {
+          expectedUpdatedAt === undefined
+            ? b("id", "=", id)
+            : b.and(
+                b("id", "=", id),
+                b("updatedAt", "=", new Date(expectedUpdatedAt)),
+              ),
+      })
+      .forceReturning();
+    if (!saved) {
+      if (expectedUpdatedAt !== undefined) throw stale();
       throw APIError.from("NOT_FOUND", SURVEY_ERROR_CODES.RESPONSE_NOT_FOUND);
     }
-    return responseFrom(fresh as ResponseRow);
+    return responseFrom(saved as ResponseRow);
   }
 
   async function assertSlugAvailable(id: string, slug: string) {

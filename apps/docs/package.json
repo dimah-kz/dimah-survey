@@ -11,18 +11,18 @@
     "start": "next start"
   },
   "dependencies": {
-    "cn": "^0.4.0",
-    "fumadocs-core": "16.15.17",
-    "fumadocs-mdx": "15.4.5",
-    "fumadocs-typescript": "5.4.1",
-    "fumadocs-ui": "npm:@fumadocs/base-ui@16.15.17",
-    "lucide-react": "^1.49.0",
+    "cn": "^0.5.2",
+    "fumadocs-core": "16.19.7",
+    "fumadocs-mdx": "15.6.4",
+    "fumadocs-typescript": "5.6.2",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.7",
+    "lucide-react": "^1.84.0",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
@@ -30,7 +30,7 @@
     "@typescript/native": "catalog:typescript6",
     "eslint": "catalog:",
     "eslint-config-next": "catalog:",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "catalog:typescript6"
   },
   "engines": {

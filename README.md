@@ -26,7 +26,7 @@ Published on npm, still before `1.0.0`. A release may change the API.
 | [`@dimah-survey/core`](./packages/core)     | Protocol, browser clients, schemas, errors, and store types |
 | [`@dimah-survey/server`](./packages/server) | Handlers, guards, validation, and runtime adapters          |
 | [`@dimah-survey/react`](./packages/react)   | SurveyJS `Model` and Creator bindings                       |
-| [`@dimah-survey/db`](./packages/db)         | SQL store and application-owned schema references           |
+| [`@dimah-survey/db`](./packages/db)         | SQL store, adapters, and schema CLI                         |
 
 Start with the [quickstart](https://survey.dimah.dev/docs/quickstart).
 

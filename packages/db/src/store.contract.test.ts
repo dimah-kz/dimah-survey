@@ -1,5 +1,6 @@
 import { surveyStoreContract } from "@workspace/survey-store-contract";
 
-import { openSqliteStore } from "./test/sqlite";
+import { openDrizzleStore, openKyselyStore } from "./test/sqlite";
 
-surveyStoreContract("sqlite", openSqliteStore);
+surveyStoreContract("kysely + node:sqlite", openKyselyStore);
+surveyStoreContract("drizzle + node:sqlite", openDrizzleStore);

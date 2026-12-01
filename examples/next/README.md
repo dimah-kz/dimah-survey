@@ -39,15 +39,21 @@ Fill is mounted at `/api/survey`; editor is mounted separately at
 - `lib/clients.ts` — browser clients with matching base paths
 - `components/fill-survey.tsx` — response binding and stale-write UI
 - `components/survey-designer.tsx` — Creator autosave and explicit publish
-- `db/schema.ts` — application-owned schema and indexes
+- `db/dimah-survey.ts` — tables written by `pnpm db:generate` (FumaDB)
 - `lib/respondent.ts` — cookie-derived respondent identity
 
-The server applies `drizzle/` migrations on startup. After a schema change,
-generate the next migration from this app:
+The tables are not written by hand. `scripts/dimah-survey.mts` runs the
+`@dimah-survey/db` CLI, and `pnpm db:generate` writes `db/dimah-survey.ts`.
+The server applies the `drizzle/` migrations on startup. After you upgrade
+`@dimah-survey/db`, write the tables again and create the next migration:
 
 ```bash
 pnpm --filter example-next db:generate
+pnpm --filter example-next db:migration
 ```
+
+The `one_open_draft` migration is custom SQL: FumaDB cannot generate a partial
+index. Coming from an earlier version of this example, delete `data/survey.db`.
 
 For the library integration, start with the
 [quickstart](https://survey.dimah.dev/docs/quickstart).

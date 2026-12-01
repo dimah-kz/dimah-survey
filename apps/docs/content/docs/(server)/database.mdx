@@ -1,19 +1,25 @@
-﻿---
+---
 title: Database
-description: Add the survey tables to the database you already use.
+description: Generate the survey tables in the database you already use.
 icon: Database
 ---
 
-Add `dimah_survey`, `dimah_survey_version`, and `dimah_response` to your
-schema, migrate with the tool you already use, and pass the same `database` to
-both server audiences. dimah-survey does not run migrations.
+Generate `dimah_survey`, `dimah_survey_version`, and `dimah_response` into
+your application, migrate with the tool you already use, and pass the same
+`database` to both server audiences. dimah-survey does not ship the tables and
+does not run migrations for Drizzle or Prisma.
 
 ```npm
-npm i @dimah-survey/db fumadb
+npm i @dimah-survey/db
 ```
 
-Model keys are `survey`, `surveyVersion`, and `response`. Copy the tables into
-your application. Do not import them from `@dimah-survey/db` at runtime.
+The package brings FumaDB. Do not install `fumadb`: take the adapters from
+`@dimah-survey/db/adapters/*` and the CLI from `@dimah-survey/db/cli`.
+
+## Create the tables
+
+Generating does not connect to the database, so the script needs only the
+dialect.
 
 <Tabs defaultValue="drizzle">
   <TabsList>
@@ -32,15 +38,43 @@ your application. Do not import them from `@dimah-survey/db` at runtime.
   </TabsList>
 <Tab value="drizzle">
 
-Add these tables to your Drizzle schema. This copy is SQLite. On PostgreSQL or
-MySQL, use that driver's table builder and set `provider` to match. Keep the
-partial unique index.
+```ts title="scripts/dimah-survey.ts"
+import { DimahSurveyDB } from "@dimah-survey/db";
+import { drizzleAdapter } from "@dimah-survey/db/adapters/drizzle";
+import { runCli } from "@dimah-survey/db/cli";
 
-<include>../../_includes/db/drizzle.mdx</include>
+await runCli(
+  DimahSurveyDB.client(
+    drizzleAdapter({ db: undefined, provider: "sqlite" }), // or "postgresql" | "mysql"
+  ),
+);
+```
+
+```bash
+npx tsx scripts/dimah-survey.ts generate latest -o db/dimah-survey.ts
+npx drizzle-kit generate
+```
+
+- The file exports `survey`, `surveyVersion`, `response`,
+  `private_dimah_survey_settings`, and `relations`. Keep those exports and
+  the table and column names: the adapter finds the tables by them.
+- The tables declare their unique constraints, foreign keys, and indexes, so
+  `drizzle-kit` creates them too.
+- Run `generate` again after you upgrade `@dimah-survey/db`. It overwrites
+  the file.
+
+Pass the relations of the file to the Drizzle client. With tables of your
+own, spread both sets: `relations: { ...appRelations, ...relations }`.
 
 ```ts title="db/index.ts"
 import { DimahSurveyDB, db } from "@dimah-survey/db";
-import { drizzleAdapter } from "fumadb/adapters/drizzle";
+import { drizzleAdapter } from "@dimah-survey/db/adapters/drizzle";
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3"; // or your driver
+
+import { relations } from "./dimah-survey"; // written by `generate`
+
+const drizzleDb = drizzle({ client: new Database("local.db"), relations });
 
 export const database = db(
   DimahSurveyDB.client(
@@ -49,24 +83,36 @@ export const database = db(
 );
 ```
 
-`drizzleDb` is the Drizzle client you already open. Pass `relations` from the
-schema into that client.
-
 </Tab>
 <Tab value="prisma">
 
-Add these models to your Prisma schema. This copy is PostgreSQL.
+```ts title="scripts/dimah-survey.ts"
+import { DimahSurveyDB } from "@dimah-survey/db";
+import { prismaAdapter } from "@dimah-survey/db/adapters/prisma";
+import { runCli } from "@dimah-survey/db/cli";
 
-<include>../../_includes/db/prisma.mdx</include>
+await runCli(
+  DimahSurveyDB.client(
+    prismaAdapter({ prisma: undefined, provider: "postgresql" }), // or "sqlite" | "mysql"
+  ),
+);
+```
 
-Prisma cannot express the partial unique index. Add this statement to the
-migration you generate, then apply it as you usually do:
+```bash
+npx tsx scripts/dimah-survey.ts generate latest -o prisma/schema/dimah-survey.prisma
+npx prisma migrate dev --name dimah-survey
+```
 
-<include>../../_includes/db/indexes.mdx</include>
+- The file holds the models only, with no generator or datasource. Keep it in
+  a multi-file schema folder, or paste its models into `schema.prisma`.
+- Keep the model names `survey`, `surveyVersion`, `response`, and
+  `private_dimah_survey_settings`: the adapter calls them by name.
+- The models declare their indexes, so the migration creates them too.
+- Run `generate` again after you upgrade `@dimah-survey/db`.
 
 ```ts title="db/index.ts"
 import { DimahSurveyDB, db } from "@dimah-survey/db";
-import { prismaAdapter } from "fumadb/adapters/prisma";
+import { prismaAdapter } from "@dimah-survey/db/adapters/prisma";
 
 export const database = db(
   DimahSurveyDB.client(
@@ -80,30 +126,46 @@ export const database = db(
 </Tab>
 <Tab value="kysely">
 
-Add this SQL with your migration tool. This copy is PostgreSQL.
-
-<include>../../_includes/db/sql.mdx</include>
+`migrate(client)` creates the tables and their indexes on SQLite, PostgreSQL,
+and MySQL:
 
 ```ts title="db/index.ts"
-import { DimahSurveyDB, db } from "@dimah-survey/db";
-import { kyselyAdapter } from "fumadb/adapters/kysely";
+import { DimahSurveyDB, db, migrate } from "@dimah-survey/db";
+import { kyselyAdapter } from "@dimah-survey/db/adapters/kysely";
 
-export const database = db(
-  DimahSurveyDB.client(
-    kyselyAdapter({ db: kysely, provider: "postgresql" }),
-  ),
+const client = DimahSurveyDB.client(
+  kyselyAdapter({ db: kysely, provider: "postgresql" }),
 );
+
+await migrate(client);
+
+export const database = db(client);
 ```
 
-`kysely` is your existing Kysely instance.
+`kysely` is your existing Kysely instance. `migrate` does nothing on a
+database already at the current schema, and throws on one at another version.
+To write the SQL for your own migration tool instead, run `runCli` with
+`generate`.
 
 </Tab>
 </Tabs>
 
-<Callout>
-  The store accepts `provider: "mysql"`, but this page does not include a MySQL
-  schema. Translate the tables and indexes before connecting the adapter.
-</Callout>
+## One open draft per respondent
+
+FumaDB cannot generate a partial index, so add this statement to the
+migration you created. It is the database backstop for one open draft per
+survey and identified respondent. Anonymous rows are not covered.
+
+```sql title="migration.sql"
+create unique index dimah_response_one_open_draft
+  on dimah_response (survey_id, respondent_id)
+  where status = 'draft' and respondent_id is not null;
+```
+
+With Drizzle, create the file with `drizzle-kit generate --custom`. With
+Prisma, use `prisma migrate dev --create-only`. MySQL has no partial indexes:
+skip the statement there. The store still takes a lock per respondent inside
+one process.
 
 ## Next.js
 

@@ -74,7 +74,7 @@ TypeScript packages: \`@dimah-survey/core\` (protocol, browser clients, schemas,
 
 Use it when a SurveyJS app needs its own backend for publish and responses. Skip it for a visual form builder, a hosted survey product, a SurveyJS renderer, or a dimah-form integration.
 
-Install: \`npm i @dimah-survey/server @dimah-survey/db @dimah-survey/react survey-core survey-react-ui\`. Adding the SQL tables, including \`fumadb\`, is \`/docs/database\`. \`memoryAdapter()\` from \`@dimah-survey/server\` is a process-local store for tests. Published and still before \`1.0.0\`. A release may change the API.
+Install: \`npm i @dimah-survey/server @dimah-survey/db @dimah-survey/react survey-core survey-react-ui\`. Generating the SQL tables is \`/docs/database\`; \`@dimah-survey/db\` brings \`fumadb\`, so do not install it. \`memoryAdapter()\` from \`@dimah-survey/server\` is a process-local store for tests. Published and still before \`1.0.0\`. A release may change the API.
 
 - Auth stays in the consumer \`guard\`. Do not look for library auth.
 - Fill and editor are separate HTTP handlers on one shared store. Editor routes are not mounted on fill.

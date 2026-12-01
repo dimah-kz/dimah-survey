@@ -38,22 +38,35 @@ Consumer servers import `@dimah-survey/server`. Browsers import `@dimah-survey/r
 - outside `opensAt`/`closesAt`, start, partial save, and submit throw `SURVEY_CLOSED`. Abandon, get, and reopen stay available. `maxResponses` counts `submitted` rows and rejects a new insert and a submit with `RESPONSE_LIMIT`. The check runs inside the process lock. There is no extra SQL index for the cap
 - `reopen: false` makes `reopenResponse` throw `RESPONSE_CLOSED`. Otherwise it rejects with `OPEN_DRAFT` when another draft exists for that survey and respondent
 - `resumeSurvey` sets `archived` plus a current version back to `active` and does not copy `draftJson`. An active survey is returned unchanged. No published version is `NOT_PUBLISHED`
-- the partial unique index `dimah_response_one_open_draft` is in `src/schema/examples/indexes.sql` (`status = 'draft'` and `respondent_id` is not null). Enforce the same rule in the write
+- the partial unique index `dimah_response_one_open_draft` (`status = 'draft'` and `respondent_id` is not null) is the database backstop. FumaDB cannot generate it, so the Database docs page gives the SQL for the app's migration. Enforce the same rule in the write
 - `listSurveys` / `listResponses` / `listSurveyVersions` honor `limit` and `offset`. Survey and response lists sort by `updatedAt` descending. Versions sort by `createdAt` descending. `countResponses` ignores `limit`, `offset`, and `include`. Summary rows omit `data`. Full rows omit `definition`
 
-`@dimah-survey/db` schema copies stay in lockstep: `src/schema/v1.ts`,
-`src/schema/examples/tables.sql`, `src/schema/examples/drizzle.ts`, and
-`src/schema/examples/schema.prisma`. Those copies are package exports
-(`@dimah-survey/db/schema/drizzle.ts`, `schema/tables.sql`,
-`schema/indexes.sql`, `schema/schema.prisma`) so a consumer agent can read the
-current shape. The app still owns the tables it migrates. Generate that file
-with FumaDB's CLI, or paste the reference into the app. Do not import the
-reference into the running schema. SQL tables are `dimah_survey`,
-`dimah_survey_version`, and `dimah_response`. Schema keys and Drizzle export
-names stay `survey`, `surveyVersion`, and `response`; `db()` queries those ORM
-names. `db()` must not update `surveyVersion.definition` or `response.versionId`
-after insert. FumaDB does not emit the secondary indexes; those live in
-`src/schema/examples/indexes.sql` and in the app schema.
+The `@dimah-survey/db` schema lives in one place: `v1` in `src/schema/v1.ts`,
+version `1.0.0`. Unique constraints, foreign keys, and secondary indexes are
+declared there with their SQL names, not in custom SQL. The package ships no
+Drizzle, Prisma, or SQL copies: apps generate them with `runCli` →
+`generate` (`@dimah-survey/db/cli`), and Kysely apps create the tables with
+`migrate`. The package depends on `fumadb`; apps do not install it, and
+`@dimah-survey/db/adapters/*` re-export its adapters. The package does not
+migrate a database at another schema version.
+
+SQL tables are `dimah_survey`, `dimah_survey_version`, and `dimah_response`.
+Schema keys stay `survey`, `surveyVersion`, and `response`; `db()` queries
+those ORM names. `db()` must not update `surveyVersion.definition` or
+`response.versionId` after insert. It writes with
+`updateMany(...).forceReturning()`: an empty result is a lost compare-and-swap.
+It maps `UniqueConstraintError` to `SLUG_TAKEN` and `OPEN_DRAFT`. Do not sniff
+driver messages or read the row back to compare it.
+
+To change the schema:
+
+1. Edit `src/schema/v1.ts`. FumaDB cannot express check constraints or partial
+   indexes; do not add custom SQL for them.
+2. Run `pnpm db:generate` in `examples/next`, then `pnpm db:migration` there
+   (`src/generate.test.ts` fails until `db/dimah-survey.ts` matches).
+3. `generate.test.ts`, `migrate.test.ts`, and the store contract must pass. The
+   contract runs on Kysely and on Drizzle with the generated schema, on
+   `node:sqlite`.
 
 Partial save replaces `data`. Fill `sanitizePartial` defaults to `"clear"`: `clearIncorrectValues(true)` without `validate`, then that object is stored. `"replace"` stores the payload as sent. Questions with `choicesByUrl` keep their posted value through the clear. Submit persists the object `validateResult` already accepted. Abandon and reopen do not change `versionId` or `data`.
 

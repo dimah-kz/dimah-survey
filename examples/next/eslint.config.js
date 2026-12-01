@@ -20,5 +20,12 @@ export default defineConfig([
       },
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    // Written by `pnpm db:generate` (FumaDB).
+    "db/dimah-survey.ts",
+  ]),
 ]);

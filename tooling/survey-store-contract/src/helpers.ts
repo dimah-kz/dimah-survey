@@ -15,12 +15,12 @@ export function settings(patch: Partial<SurveySettings> = {}): SurveySettings {
 }
 
 /**
- * SQL columns often keep `updatedAt` to the second. Wait long enough that
- * two writes cannot share a timestamp.
+ * `updatedAt` is the compare-and-swap token, and timestamps keep milliseconds.
+ * Wait long enough that two writes cannot share one.
  */
 export function later() {
   return new Promise((resolve) => {
-    setTimeout(resolve, 1100);
+    setTimeout(resolve, 5);
   });
 }
 

@@ -6,28 +6,28 @@
   "scripts": {
     "build": "next build",
     "check-types": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "node scripts/dimah-survey.mts generate latest -o db/dimah-survey.ts",
+    "db:migration": "drizzle-kit generate",
     "dev": "next dev",
     "lint": "eslint --max-warnings 0 --cache",
     "start": "next start"
   },
   "dependencies": {
-    "@base-ui/react": "^1.8.0",
+    "@base-ui/react": "^1.9.0",
     "@dimah-survey/core": "workspace:*",
     "@dimah-survey/db": "workspace:*",
     "@dimah-survey/react": "workspace:*",
     "@dimah-survey/server": "workspace:*",
     "class-variance-authority": "^0.7.1",
-    "cn": "^0.4.0",
+    "cn": "^0.5.2",
     "drizzle-orm": "catalog:",
-    "fumadb": "catalog:",
-    "lucide-react": "^1.49.0",
+    "lucide-react": "^1.84.0",
     "next": "catalog:",
     "next-themes": "^0.4.6",
     "react": "catalog:",
     "react-dom": "catalog:",
     "server-only": "^0.0.1",
-    "shadcn": "^4.21.1",
+    "shadcn": "^4.23.1",
     "survey-core": "catalog:",
     "survey-creator-core": "catalog:",
     "survey-creator-react": "catalog:",
@@ -35,7 +35,7 @@
     "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
@@ -43,7 +43,7 @@
     "drizzle-kit": "catalog:",
     "eslint": "catalog:",
     "eslint-config-next": "catalog:",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "catalog:typescript6"
   }
 }
